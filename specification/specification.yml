@@ -307,12 +307,9 @@ paths:
       requestBody:
         required: true
         content:
-          multipart/form-data:
+          application/json:
             schema:
               $ref: '#/components/schemas/CreateUser'
-            encoding:
-              avatar:
-                contentType: image/png, image/jpeg
       responses:
         '201':
           description: Пользователь создан
@@ -330,6 +327,46 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /users/avatar:
+    post:
+      tags:
+        - users
+      summary: Загрузка аватара пользователя
+      description: Загружает изображение текущего пользователя в формате .jpg или .png. Доступно только авторизованным клиентам.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение пользователя в формате .jpg или .png
+            encoding:
+              avatar:
+                contentType: image/png, image/jpeg
+      responses:
+        '201':
+          description: Аватар загружен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatarUrl:
+                    type: string
+                    example: /upload/V1StGXR8_Z5jdHi6B-myT.png
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /users/login:
     post:
@@ -496,9 +533,8 @@ components:
           example: margo.dubois@example.com
         avatarUrl:
           type: string
-          format: uri
-          description: Ссылка на аватар. Если пользователь не загрузил аватар, возвращается изображение по умолчанию.
-          example: https://16.design.htmlacademy.pro/static/avatar/4.jpg
+          description: Ссылка на аватар. Если пользователь не загрузил аватар, возвращается изображение по умолчанию (`/static/default-avatar.svg`).
+          example: /upload/V1StGXR8_Z5jdHi6B-myT.png
         type:
           $ref: '#/components/schemas/UserType'
 
@@ -526,10 +562,11 @@ components:
           example: secret123
         type:
           $ref: '#/components/schemas/UserType'
-        avatar:
+        avatarUrl:
           type: string
-          format: binary
+          pattern: '\.(jpg|png)$'
           description: Изображение пользователя в формате .jpg или .png
+          example: avatar.jpg
 
     Login:
       type: object

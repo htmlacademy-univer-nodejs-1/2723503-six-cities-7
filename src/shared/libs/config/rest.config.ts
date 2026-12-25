@@ -15,7 +15,7 @@ export class RestConfig implements Config<RestSchema> {
     const parsedEnv = config();
 
     if (parsedEnv.error) {
-      this.logger.warn('.env file was not found, reading only process environment variables');
+      this.logger.logWarning('.env file was not found, reading only process environment variables');
     }
 
     // Схема создаётся при импорте модуля, до чтения .env, поэтому переменные окружения нужно перечитать

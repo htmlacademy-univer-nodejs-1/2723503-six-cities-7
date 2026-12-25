@@ -15,12 +15,12 @@ export function getRandomItem<T>(items: readonly T[]): T {
 }
 
 export function getRandomItems<T>(items: readonly T[], count = getRandomInt(1, items.length)): T[] {
-  const shuffled = [...items];
+  const shuffledItems = [...items];
 
   for (let i = 0; i < count; i++) {
-    const j = getRandomInt(i, shuffled.length - 1);
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    const j = getRandomInt(i, shuffledItems.length - 1);
+    [shuffledItems[i], shuffledItems[j]] = [shuffledItems[j], shuffledItems[i]];
   }
 
-  return shuffled.slice(0, count);
+  return shuffledItems.slice(0, count);
 }

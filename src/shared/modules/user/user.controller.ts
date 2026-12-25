@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
+import { mongo } from 'mongoose';
 import { fillDTO } from '../../helpers/common.js';
 import { STATIC_UPLOAD_ROUTE } from '../../constants/static.constant.js';
 import { createJWT } from '../../helpers/jwt.js';
@@ -22,7 +23,7 @@ import { UploadUserAvatarRdo } from './rdo/upload-user-avatar.rdo.js';
 import { UserRdo } from './rdo/user.rdo.js';
 import { UserService } from './user-service.interface.js';
 
-const AVATAR_MIME_TYPES = ['image/jpeg', 'image/png'];
+const DUPLICATE_KEY_CODE = 11000;
 
 @injectable()
 export class UserController extends BaseController {
@@ -56,7 +57,7 @@ export class UserController extends BaseController {
       handler: this.uploadAvatar,
       middlewares: [
         new PrivateRouteMiddleware(),
-        new UploadFileMiddleware(this.config.get('UPLOAD_DIRECTORY'), 'avatar', AVATAR_MIME_TYPES),
+        new UploadFileMiddleware(this.config.get('UPLOAD_DIRECTORY'), 'avatar'),
       ],
     });
   }
@@ -66,15 +67,16 @@ export class UserController extends BaseController {
       throw new HttpError(StatusCodes.FORBIDDEN, 'Only anonymous clients can register', 'UserController');
     }
 
-    const existsUser = await this.userService.findByEmail(body.email);
+    try {
+      const user = await this.userService.create(body, this.config.get('SALT'));
+      this.sendCreated(res, fillDTO(UserRdo, user));
+    } catch (error) {
+      if (error instanceof mongo.MongoServerError && error.code === DUPLICATE_KEY_CODE) {
+        throw new HttpError(StatusCodes.CONFLICT, `User with email ${body.email} already exists`, 'UserController');
+      }
 
-    if (existsUser) {
-      throw new HttpError(StatusCodes.CONFLICT, `User with email ${body.email} already exists`, 'UserController');
+      throw error;
     }
-
-    const user = await this.userService.create(body, this.config.get('SALT'));
-
-    this.created(res, fillDTO(UserRdo, user));
   }
 
   public async login({ body }: Request<unknown, unknown, LoginUserDto>, res: Response): Promise<void> {
@@ -86,7 +88,7 @@ export class UserController extends BaseController {
 
     const token = await createJWT({ id: user.id, email: user.email }, this.config.get('JWT_SECRET'));
 
-    this.ok(res, fillDTO(AuthTokenRdo, { token }));
+    this.sendOk(res, fillDTO(AuthTokenRdo, { token }));
   }
 
   public async checkAuthenticate({ tokenPayload }: Request, res: Response): Promise<void> {
@@ -96,7 +98,7 @@ export class UserController extends BaseController {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'UserController');
     }
 
-    this.ok(res, fillDTO(UserRdo, user));
+    this.sendOk(res, fillDTO(UserRdo, user));
   }
 
   public async uploadAvatar({ tokenPayload, file }: Request, res: Response): Promise<void> {
@@ -107,6 +109,6 @@ export class UserController extends BaseController {
     const avatarUrl = `${STATIC_UPLOAD_ROUTE}/${file.filename}`;
     await this.userService.updateById((tokenPayload as TokenPayload).id, { avatarUrl });
 
-    this.created(res, fillDTO(UploadUserAvatarRdo, { avatarUrl }));
+    this.sendCreated(res, fillDTO(UploadUserAvatarRdo, { avatarUrl }));
   }
 }

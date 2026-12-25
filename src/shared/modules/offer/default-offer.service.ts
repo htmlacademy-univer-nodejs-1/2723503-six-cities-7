@@ -57,7 +57,7 @@ export class DefaultOfferService implements OfferService {
 
   public updateById(id: string, dto: UpdateOfferDto): Promise<DocumentType<OfferEntity> | null> {
     return this.offerModel
-      .findByIdAndUpdate(id, dto, { new: true })
+      .findByIdAndUpdate(id, dto, { new: true, runValidators: true })
       .populate('authorId')
       .exec();
   }

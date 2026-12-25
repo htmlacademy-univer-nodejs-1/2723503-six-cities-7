@@ -25,15 +25,15 @@ export class CliApplication {
     return this;
   }
 
-  private parse(argv: string[]): ParsedCommand | null {
-    const [name, ...rest] = argv;
+  private parse(commandArguments: string[]): ParsedCommand | null {
+    const [name, ...remainingArguments] = commandArguments;
 
     if (!name?.startsWith(COMMAND_PREFIX)) {
       return null;
     }
 
-    const nextCommandIndex = rest.findIndex((arg) => arg.startsWith(COMMAND_PREFIX));
-    const params = nextCommandIndex === -1 ? rest : rest.slice(0, nextCommandIndex);
+    const nextCommandIndex = remainingArguments.findIndex((argument) => argument.startsWith(COMMAND_PREFIX));
+    const params = nextCommandIndex === -1 ? remainingArguments : remainingArguments.slice(0, nextCommandIndex);
 
     return { name, params };
   }
@@ -48,24 +48,24 @@ export class CliApplication {
     return command;
   }
 
-  public async run(argv: string[]): Promise<void> {
-    const parsed = this.parse(argv);
+  public async run(commandArguments: string[]): Promise<void> {
+    const parsedCommand = this.parse(commandArguments);
 
-    if (!parsed) {
-      if (argv.length > 0) {
-        console.warn(chalk.yellow(`Не удалось распознать аргументы: ${argv.join(' ')}`));
+    if (!parsedCommand) {
+      if (commandArguments.length > 0) {
+        console.warn(chalk.yellow(`Не удалось распознать аргументы: ${commandArguments.join(' ')}`));
       }
 
       return this.getDefaultCommand().execute();
     }
 
-    const command = this.commands.get(parsed.name);
+    const command = this.commands.get(parsedCommand.name);
 
     if (!command) {
-      console.warn(chalk.yellow(`Неизвестная команда: ${parsed.name}`));
+      console.warn(chalk.yellow(`Неизвестная команда: ${parsedCommand.name}`));
       return this.getDefaultCommand().execute();
     }
 
-    await command.execute(...parsed.params);
+    await command.execute(...parsedCommand.params);
   }
 }

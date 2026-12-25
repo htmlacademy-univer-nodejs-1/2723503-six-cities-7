@@ -12,7 +12,7 @@ async function bootstrap(): Promise<void> {
     await application.init();
   } catch (error) {
     const logger = container.get<Logger>(Component.Logger);
-    logger.error('Application failed to start', error instanceof Error ? error : undefined);
+    logger.logError('Application failed to start', error instanceof Error ? error : undefined);
     process.exitCode = 1;
   }
 }

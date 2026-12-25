@@ -6,19 +6,15 @@ import { Logger } from './logger.interface.js';
 export class PinoLogger implements Logger {
   private readonly logger: PinoInstance = pino();
 
-  public info(message: string, ...args: unknown[]): void {
+  public logInfo(message: string, ...args: unknown[]): void {
     this.logger.info(message, ...args);
   }
 
-  public warn(message: string, ...args: unknown[]): void {
+  public logWarning(message: string, ...args: unknown[]): void {
     this.logger.warn(message, ...args);
   }
 
-  public error(message: string, error?: Error, ...args: unknown[]): void {
+  public logError(message: string, error?: Error, ...args: unknown[]): void {
     this.logger.error(error, message, ...args);
-  }
-
-  public debug(message: string, ...args: unknown[]): void {
-    this.logger.debug(message, ...args);
   }
 }

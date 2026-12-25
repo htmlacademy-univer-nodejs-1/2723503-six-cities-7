@@ -8,88 +8,90 @@ import {
   IsIn,
   IsInt,
   IsNumber,
-  IsOptional,
+  IsObject,
+  IsRFC3339,
   IsString,
   IsUrl,
   Length,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { AMENITIES, Amenity, CITIES, CityName, HOUSING_TYPES, HousingType } from '../../types/index.js';
-import { CoordinatesDto } from './create-offer.dto.js';
-
-const PHOTOS_COUNT = 6;
+import { CoordinatesDto, PHOTOS_COUNT } from './create-offer.dto.js';
 
 export class UpdateOfferDto {
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.title !== undefined)
   @IsString()
   @Length(10, 100)
   public title?: string;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.description !== undefined)
   @IsString()
   @Length(20, 1024)
   public description?: string;
 
-  @IsOptional()
-  @IsDateString()
-  public postDate?: Date;
+  @ValidateIf((offer: UpdateOfferDto) => offer.postDate !== undefined)
+  @IsDateString({ strict: true, strictSeparator: true })
+  @IsRFC3339()
+  public postDate?: string;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.city !== undefined)
   @IsIn(CITIES)
   public city?: CityName;
 
-  @IsOptional()
-  @IsUrl()
+  @ValidateIf((offer: UpdateOfferDto) => offer.previewImage !== undefined)
+  @IsUrl({ 'require_protocol': true })
   public previewImage?: string;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.photos !== undefined)
   @IsArray()
   @ArrayMinSize(PHOTOS_COUNT)
   @ArrayMaxSize(PHOTOS_COUNT)
-  @IsUrl({}, { each: true })
+  @IsUrl({ 'require_protocol': true }, { each: true })
   public photos?: string[];
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.isPremium !== undefined)
   @IsBoolean()
   public isPremium?: boolean;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.rating !== undefined)
   @IsNumber({ maxDecimalPlaces: 1 })
   @Min(1)
   @Max(5)
   public rating?: number;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.housingType !== undefined)
   @IsIn(HOUSING_TYPES)
   public housingType?: HousingType;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.roomsCount !== undefined)
   @IsInt()
   @Min(1)
   @Max(8)
   public roomsCount?: number;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.guestsCount !== undefined)
   @IsInt()
   @Min(1)
   @Max(10)
   public guestsCount?: number;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.price !== undefined)
   @IsNumber()
   @Min(100)
   @Max(100000)
   public price?: number;
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.amenities !== undefined)
   @IsArray()
   @ArrayMinSize(1)
   @IsIn(AMENITIES, { each: true })
   public amenities?: Amenity[];
 
-  @IsOptional()
+  @ValidateIf((offer: UpdateOfferDto) => offer.coordinates !== undefined)
+  @IsObject()
   @ValidateNested()
   @Type(() => CoordinatesDto)
   public coordinates?: CoordinatesDto;

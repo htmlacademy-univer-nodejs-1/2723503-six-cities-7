@@ -82,7 +82,7 @@ export class OfferController extends BaseController {
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Delete,
-      handler: this.delete,
+      handler: this.removeOffer,
       middlewares: [
         new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
@@ -97,27 +97,31 @@ export class OfferController extends BaseController {
     }
   }
 
-  private async getFavoriteIds(tokenPayload?: TokenPayload): Promise<string[]> {
+  private async getFavoriteIds(tokenPayload?: TokenPayload): Promise<Set<string>> {
+    const favoriteIds = new Set<string>();
     if (!tokenPayload) {
-      return [];
+      return favoriteIds;
     }
 
     const user = await this.userService.findById(tokenPayload.id);
+    for (const offerId of user?.favorites ?? []) {
+      favoriteIds.add(String(offerId));
+    }
 
-    return user ? user.favorites.map(String) : [];
+    return favoriteIds;
   }
 
-  private toOfferRdo(offer: OfferEntity | null, favoriteIds: string[]): OfferRdo {
+  private getOfferRdo(offer: OfferEntity | null, favoriteIds: Set<string>): OfferRdo {
     const rdo = fillDTO(OfferRdo, offer);
-    rdo.isFavorite = favoriteIds.includes(rdo.id);
+    rdo.isFavorite = favoriteIds.has(rdo.id);
 
     return rdo;
   }
 
-  private toOfferPreviewRdos(offers: OfferEntity[], favoriteIds: string[]): OfferPreviewRdo[] {
+  private getOfferPreviewRdos(offers: OfferEntity[], favoriteIds: Set<string>): OfferPreviewRdo[] {
     return offers.map((offer) => {
       const rdo = fillDTO(OfferPreviewRdo, offer);
-      rdo.isFavorite = favoriteIds.includes(rdo.id);
+      rdo.isFavorite = favoriteIds.has(rdo.id);
 
       return rdo;
     });
@@ -127,39 +131,39 @@ export class OfferController extends BaseController {
     const limit = query.limit ? Number(query.limit) : undefined;
     const offers = await this.offerService.find(limit);
 
-    this.ok(res, this.toOfferPreviewRdos(offers, await this.getFavoriteIds(tokenPayload)));
+    this.sendOk(res, this.getOfferPreviewRdos(offers, await this.getFavoriteIds(tokenPayload)));
   }
 
   public async create({ body, tokenPayload }: Request<unknown, unknown, CreateOfferDto>, res: Response): Promise<void> {
     const offer = await this.offerService.create({ ...body, authorId: (tokenPayload as TokenPayload).id });
     const createdOffer = await this.offerService.findById(offer.id);
 
-    this.created(res, fillDTO(OfferRdo, createdOffer));
+    this.sendCreated(res, fillDTO(OfferRdo, createdOffer));
   }
 
   public async getPremium({ query, tokenPayload }: Request<unknown, unknown, unknown, QueryCity>, res: Response): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(query.city as CityName);
 
-    this.ok(res, this.toOfferPreviewRdos(offers, await this.getFavoriteIds(tokenPayload)));
+    this.sendOk(res, this.getOfferPreviewRdos(offers, await this.getFavoriteIds(tokenPayload)));
   }
 
   public async show({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
     const offer = await this.offerService.findById(params.offerId);
 
-    this.ok(res, this.toOfferRdo(offer, await this.getFavoriteIds(tokenPayload)));
+    this.sendOk(res, this.getOfferRdo(offer, await this.getFavoriteIds(tokenPayload)));
   }
 
   public async update({ params, body, tokenPayload }: Request<ParamOfferId, unknown, UpdateOfferDto>, res: Response): Promise<void> {
     await this.checkAuthor(params.offerId, tokenPayload);
     const offer = await this.offerService.updateById(params.offerId, body);
 
-    this.ok(res, this.toOfferRdo(offer, await this.getFavoriteIds(tokenPayload)));
+    this.sendOk(res, this.getOfferRdo(offer, await this.getFavoriteIds(tokenPayload)));
   }
 
-  public async delete({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
+  public async removeOffer({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
     await this.checkAuthor(params.offerId, tokenPayload);
     await this.offerService.deleteById(params.offerId);
 
-    this.noContent(res);
+    this.sendNoContent(res);
   }
 }

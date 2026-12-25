@@ -1,38 +1,34 @@
-import {
-  AMENITIES,
-  Amenity,
-  CITIES,
-  CityName,
-  HOUSING_TYPES,
-  HousingType,
-  Offer,
-  USER_TYPES,
-  UserType,
-} from '../types/index.js';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { CreateOfferDto } from '../modules/offer/create-offer.dto.js';
+import { CreateUserDto } from '../modules/user/create-user.dto.js';
+import { Offer } from '../types/index.js';
 
 const LIST_SEPARATOR = ';';
 const OFFER_COLUMNS_COUNT = 21;
 
-function assertOneOf<T extends string>(allowed: readonly T[], value: string, field: string): T {
-  if (!(allowed as readonly string[]).includes(value)) {
-    throw new Error(`Invalid ${field}: "${value}". Expected one of: ${allowed.join(', ')}`);
-  }
-
-  return value as T;
+function parseNumber(value: string): number {
+  return value.trim() ? Number(value) : NaN;
 }
 
-function toNumber(value: string, field: string): number {
-  const parsed = Number.parseFloat(value);
-
-  if (Number.isNaN(parsed)) {
-    throw new Error(`Invalid ${field}: "${value}" is not a number`);
+function parseBoolean(value: string): boolean {
+  if (value !== 'true' && value !== 'false') {
+    throw new Error(`Invalid boolean: "${value}"`);
   }
 
-  return parsed;
+  return value === 'true';
 }
 
-function toList(value: string): string[] {
-  return value.split(LIST_SEPARATOR).map((item) => item.trim()).filter(Boolean);
+function parseList(value: string): string[] {
+  const items: string[] = [];
+  for (const entry of value.split(LIST_SEPARATOR)) {
+    const item = entry.trim();
+    if (item) {
+      items.push(item);
+    }
+  }
+
+  return items;
 }
 
 export function parseOffer(columns: string[]): Offer {
@@ -47,32 +43,36 @@ export function parseOffer(columns: string[]): Offer {
     latitude, longitude,
   ] = columns;
 
-  return {
+  const author = plainToInstance(CreateUserDto, {
+    name: authorName,
+    email: authorEmail,
+    avatarUrl: authorAvatar || undefined,
+    password: authorPassword,
+    type: authorType,
+  });
+  const offer = plainToInstance(CreateOfferDto, {
     title,
     description,
-    postDate: new Date(postDate),
-    city: assertOneOf<CityName>(CITIES, city, 'city'),
+    postDate,
+    city,
     previewImage,
-    photos: toList(photos),
-    isPremium: isPremium === 'true',
-    isFavorite: isFavorite === 'true',
-    rating: toNumber(rating, 'rating'),
-    housingType: assertOneOf<HousingType>(HOUSING_TYPES, housingType, 'housing type'),
-    roomsCount: toNumber(roomsCount, 'rooms count'),
-    guestsCount: toNumber(guestsCount, 'guests count'),
-    price: toNumber(price, 'price'),
-    amenities: toList(amenities).map((item) => assertOneOf<Amenity>(AMENITIES, item, 'amenity')),
-    author: {
-      name: authorName,
-      email: authorEmail,
-      avatarUrl: authorAvatar || undefined,
-      password: authorPassword,
-      type: assertOneOf<UserType>(USER_TYPES, authorType, 'user type'),
-    },
-    commentsCount: 0,
+    photos: parseList(photos),
+    isPremium: parseBoolean(isPremium),
+    rating: parseNumber(rating),
+    housingType,
+    roomsCount: parseNumber(roomsCount),
+    guestsCount: parseNumber(guestsCount),
+    price: parseNumber(price),
+    amenities: parseList(amenities),
     coordinates: {
-      latitude: toNumber(latitude, 'latitude'),
-      longitude: toNumber(longitude, 'longitude'),
+      latitude: parseNumber(latitude),
+      longitude: parseNumber(longitude),
     },
-  };
+  });
+  const errors = [...validateSync(author), ...validateSync(offer, { stopAtFirstError: true })];
+  if (errors.length > 0) {
+    throw new Error(`Некорректные поля: ${errors.map((error) => error.property).join(', ')}`);
+  }
+
+  return { ...offer, author, isFavorite: parseBoolean(isFavorite), commentsCount: 0 };
 }

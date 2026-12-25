@@ -1,10 +1,9 @@
-import { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { jwtVerify } from 'jose';
 import { JWT_ALGORITHM } from '../../../helpers/jwt.js';
 import { TokenPayload } from '../../../types/index.js';
 import { HttpError } from '../errors/http-error.js';
-import { Middleware } from './middleware.interface.js';
+import { Middleware, MiddlewareParameters } from './middleware.interface.js';
 
 function isTokenPayload(payload: unknown): payload is TokenPayload {
   return typeof payload === 'object'
@@ -16,14 +15,18 @@ function isTokenPayload(payload: unknown): payload is TokenPayload {
 export class ParseTokenMiddleware implements Middleware {
   constructor(private readonly jwtSecret: string) {}
 
-  public async execute(req: Request, _res: Response, next: NextFunction): Promise<void> {
-    const authorizationHeader = req.headers.authorization?.split(' ');
+  public async execute(...[req, , next]: MiddlewareParameters): Promise<void> {
+    const authorizationParts = req.headers.authorization?.split(' ');
 
-    if (!authorizationHeader) {
+    if (!authorizationParts) {
       return next();
     }
 
-    const [, token] = authorizationHeader;
+    const [scheme, token] = authorizationParts;
+    if (scheme.toLowerCase() !== 'bearer' || !token || authorizationParts.length !== 2) {
+      return next(new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid token', 'ParseTokenMiddleware'));
+    }
+
     let payload: unknown;
 
     try {

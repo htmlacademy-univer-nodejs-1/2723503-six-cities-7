@@ -76,6 +76,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
 
   /offers/premium:
     get:
@@ -160,6 +162,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
 
     delete:
       tags:
@@ -233,6 +237,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
 
   /favorites:
     get:
@@ -327,6 +333,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
 
   /users/avatar:
     post:
@@ -397,6 +405,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
 
   /users/check:
     get:
@@ -460,6 +470,12 @@ components:
             $ref: '#/components/schemas/Error'
     Conflict:
       description: Пользователь с таким email уже существует
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: Размер тела запроса превышает допустимый предел
       content:
         application/json:
           schema:

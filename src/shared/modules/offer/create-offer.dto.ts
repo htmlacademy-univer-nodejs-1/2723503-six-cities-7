@@ -5,11 +5,14 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsDefined,
   IsIn,
   IsInt,
   IsLatitude,
   IsLongitude,
   IsNumber,
+  IsObject,
+  IsRFC3339,
   IsString,
   IsUrl,
   Length,
@@ -19,12 +22,14 @@ import {
 } from 'class-validator';
 import { AMENITIES, Amenity, CITIES, CityName, HOUSING_TYPES, HousingType } from '../../types/index.js';
 
-const PHOTOS_COUNT = 6;
+export const PHOTOS_COUNT = 6;
 
 export class CoordinatesDto {
+  @IsNumber()
   @IsLatitude()
   public latitude!: number;
 
+  @IsNumber()
   @IsLongitude()
   public longitude!: number;
 }
@@ -38,19 +43,20 @@ export class CreateOfferDto {
   @Length(20, 1024)
   public description!: string;
 
-  @IsDateString()
-  public postDate!: Date;
+  @IsDateString({ strict: true, strictSeparator: true })
+  @IsRFC3339()
+  public postDate!: string;
 
   @IsIn(CITIES)
   public city!: CityName;
 
-  @IsUrl()
+  @IsUrl({ 'require_protocol': true })
   public previewImage!: string;
 
   @IsArray()
   @ArrayMinSize(PHOTOS_COUNT)
   @ArrayMaxSize(PHOTOS_COUNT)
-  @IsUrl({}, { each: true })
+  @IsUrl({ 'require_protocol': true }, { each: true })
   public photos!: string[];
 
   @IsBoolean()
@@ -87,6 +93,8 @@ export class CreateOfferDto {
   // Определяется по токену авторизованного пользователя, а не передаётся клиентом
   public authorId!: string;
 
+  @IsDefined()
+  @IsObject()
   @ValidateNested()
   @Type(() => CoordinatesDto)
   public coordinates!: CoordinatesDto;

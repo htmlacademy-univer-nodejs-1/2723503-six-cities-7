@@ -26,15 +26,13 @@ export class RestApplication {
   ) {}
 
   private async initDb(): Promise<void> {
-    const mongoUri = getMongoURI(
-      this.config.get('DB_USER'),
-      this.config.get('DB_PASSWORD'),
-      this.config.get('DB_HOST'),
-      this.config.get('DB_PORT'),
-      this.config.get('DB_NAME'),
-    );
-
-    await this.databaseClient.connect(mongoUri);
+    await this.databaseClient.connect(getMongoURI({
+      DB_USER: this.config.get('DB_USER'),
+      DB_PASSWORD: this.config.get('DB_PASSWORD'),
+      DB_HOST: this.config.get('DB_HOST'),
+      DB_PORT: this.config.get('DB_PORT'),
+      DB_NAME: this.config.get('DB_NAME'),
+    }));
   }
 
   private async initMiddleware(): Promise<void> {
@@ -55,26 +53,35 @@ export class RestApplication {
   }
 
   private async initExceptionFilters(): Promise<void> {
-    this.server.use(this.exceptionFilter.catch.bind(this.exceptionFilter));
+    this.server.use(this.exceptionFilter.handleException.bind(this.exceptionFilter));
   }
 
   private async initServer(): Promise<void> {
     const port = this.config.get('PORT');
 
-    await new Promise<void>((resolve) => {
-      this.server.listen(port, resolve);
+    await new Promise<void>((resolve, reject) => {
+      const server = this.server.listen(port, () => {
+        server.off('error', reject);
+        resolve();
+      });
+      server.once('error', reject);
     });
 
-    this.logger.info(`Server started on http://localhost:${port}`);
+    this.logger.logInfo(`Server started on http://localhost:${port}`);
   }
 
   public async init(): Promise<void> {
-    this.logger.info('Application initialized');
+    this.logger.logInfo('Application initialized');
 
     await this.initDb();
-    await this.initMiddleware();
-    await this.initControllers();
-    await this.initExceptionFilters();
-    await this.initServer();
+    try {
+      await this.initMiddleware();
+      await this.initControllers();
+      await this.initExceptionFilters();
+      await this.initServer();
+    } catch (error) {
+      await this.databaseClient.disconnect();
+      throw error;
+    }
   }
 }

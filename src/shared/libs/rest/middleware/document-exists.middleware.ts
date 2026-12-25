@@ -1,8 +1,7 @@
-import { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { DocumentExists } from '../../../types/index.js';
 import { HttpError } from '../errors/http-error.js';
-import { Middleware } from './middleware.interface.js';
+import { Middleware, MiddlewareParameters } from './middleware.interface.js';
 
 export class DocumentExistsMiddleware implements Middleware {
   constructor(
@@ -11,7 +10,7 @@ export class DocumentExistsMiddleware implements Middleware {
     private readonly paramName: string,
   ) {}
 
-  public async execute({ params }: Request, _res: Response, next: NextFunction): Promise<void> {
+  public async execute(...[{ params }, , next]: MiddlewareParameters): Promise<void> {
     const documentId = params[this.paramName];
 
     if (!await this.service.exists(documentId)) {

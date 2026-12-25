@@ -7,7 +7,7 @@ import { User } from './user.type.js';
 export type Offer = {
   title: string;
   description: string;
-  postDate: Date;
+  postDate: string;
   city: CityName;
   previewImage: string;
   photos: string[];

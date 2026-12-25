@@ -1,5 +1,9 @@
 import chalk from 'chalk';
+import convict from 'convict';
+import { config } from 'dotenv';
+import { getMongoURI } from '../../shared/helpers/database.js';
 import { parseOffer } from '../../shared/helpers/offer-parser.js';
+import { DatabaseSchema, DATABASE_SCHEMA } from '../../shared/libs/config/rest.schema.js';
 import { DatabaseClient } from '../../shared/libs/database-client/database-client.interface.js';
 import { MongoDatabaseClient } from '../../shared/libs/database-client/mongo.database-client.js';
 import { TsvFileReader } from '../../shared/libs/file-reader/tsv-file-reader.js';
@@ -35,10 +39,11 @@ export class ImportCommand implements CliCommand {
   }
 
   public async execute(...params: string[]): Promise<void> {
-    const [filePath, dbUri, salt] = params;
+    const [filePath] = params;
 
-    if (!filePath || !dbUri || !salt) {
-      console.error(chalk.red('Неверные аргументы. Пример: --import ./mocks/offers.tsv mongodb://<user>:<password>@<host>:<port>/<db-name>?authSource=admin <salt>'));
+    if (!filePath?.trim() || params.length !== 1) {
+      console.error(chalk.red('Неверные аргументы. Пример: --import ./mocks/offers.tsv'));
+      process.exitCode = 1;
       return;
     }
 
@@ -46,7 +51,11 @@ export class ImportCommand implements CliCommand {
     let importedCount = 0;
 
     try {
-      await this.databaseClient.connect(dbUri);
+      config();
+      const settings = convict<DatabaseSchema>(DATABASE_SCHEMA);
+      settings.validate({ allowed: 'strict' });
+      const database = settings.getProperties();
+      await this.databaseClient.connect(getMongoURI(database));
 
       for await (const columns of reader.readRows()) {
         let offer: Offer;
@@ -58,12 +67,13 @@ export class ImportCommand implements CliCommand {
           throw new Error(`Запись ${importedCount + 1}: ${reason}`);
         }
 
-        await this.saveOffer(offer, salt);
+        await this.saveOffer(offer, database.SALT);
         importedCount++;
       }
 
       console.info(chalk.green(`Импортировано предложений: ${importedCount}`));
     } catch (error) {
+      process.exitCode = 1;
       console.error(chalk.red(`Не удалось импортировать данные из файла «${filePath}»`));
 
       if (error instanceof Error) {

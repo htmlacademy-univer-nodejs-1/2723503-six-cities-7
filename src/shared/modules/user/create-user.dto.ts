@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsIn, IsString, Length, Matches, ValidateIf } from 'class-validator';
 import { USER_TYPES, UserType } from '../../types/index.js';
 
 export class CreateUserDto {
@@ -9,7 +9,7 @@ export class CreateUserDto {
   @IsEmail()
   public email!: string;
 
-  @IsOptional()
+  @ValidateIf((user: CreateUserDto) => user.avatarUrl !== undefined)
   @IsString()
   @Matches(/\.(jpg|png)$/i)
   public avatarUrl?: string;

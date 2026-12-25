@@ -52,7 +52,7 @@ export class CommentController extends BaseController {
   public async index({ params }: Request<ParamOfferId>, res: Response): Promise<void> {
     const comments = await this.commentService.findByOfferId(params.offerId);
 
-    this.ok(res, fillDTO(CommentRdo, comments));
+    this.sendOk(res, fillDTO(CommentRdo, comments));
   }
 
   public async create({ params, body, tokenPayload }: Request<ParamOfferId, unknown, CreateCommentDto>, res: Response): Promise<void> {
@@ -62,6 +62,6 @@ export class CommentController extends BaseController {
       offerId: params.offerId,
     });
 
-    this.created(res, fillDTO(CommentRdo, comment));
+    this.sendCreated(res, fillDTO(CommentRdo, comment));
   }
 }

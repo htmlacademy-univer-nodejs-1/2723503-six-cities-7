@@ -1,5 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 
+export type MiddlewareParameters = [Request, Response, NextFunction];
+
 export interface Middleware {
-  execute(req: Request, res: Response, next: NextFunction): void | Promise<void>;
+  execute(...parameters: MiddlewareParameters): void | Promise<void>;
 }

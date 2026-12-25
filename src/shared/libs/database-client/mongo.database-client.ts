@@ -13,12 +13,12 @@ export class MongoDatabaseClient implements DatabaseClient {
   ) {}
 
   public async connect(uri: string): Promise<void> {
-    this.logger.info('Trying to connect to MongoDB…');
+    this.logger.logInfo('Trying to connect to MongoDB…');
 
     await mongoose.connect(uri);
     this.isConnected = true;
 
-    this.logger.info('Database connection established');
+    this.logger.logInfo('Database connection established');
   }
 
   public async disconnect(): Promise<void> {
@@ -29,6 +29,6 @@ export class MongoDatabaseClient implements DatabaseClient {
     await mongoose.disconnect();
     this.isConnected = false;
 
-    this.logger.info('Database connection closed');
+    this.logger.logInfo('Database connection closed');
   }
 }

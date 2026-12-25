@@ -44,7 +44,7 @@ export class FavoriteController extends BaseController {
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Delete,
-      handler: this.delete,
+      handler: this.removeFavorite,
       middlewares: [
         new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
@@ -57,19 +57,19 @@ export class FavoriteController extends BaseController {
     const user = await this.userService.findById((tokenPayload as TokenPayload).id);
     const offers = await this.offerService.findByIds(user ? user.favorites.map(String) : []);
 
-    this.ok(res, offers.map((offer) => ({ ...fillDTO(OfferPreviewRdo, offer), isFavorite: true })));
+    this.sendOk(res, offers.map((offer) => ({ ...fillDTO(OfferPreviewRdo, offer), isFavorite: true })));
   }
 
   public async create({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
     await this.userService.addToFavorites((tokenPayload as TokenPayload).id, params.offerId);
     const offer = await this.offerService.findById(params.offerId);
 
-    this.ok(res, { ...fillDTO(OfferPreviewRdo, offer), isFavorite: true });
+    this.sendOk(res, { ...fillDTO(OfferPreviewRdo, offer), isFavorite: true });
   }
 
-  public async delete({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
+  public async removeFavorite({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
     await this.userService.removeFromFavorites((tokenPayload as TokenPayload).id, params.offerId);
 
-    this.noContent(res);
+    this.sendNoContent(res);
   }
 }
